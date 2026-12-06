@@ -4,12 +4,14 @@ description: |
   Decompõe requisitos em épicos e features invocando o agente the-planner: a partir do
   documento de requisitos base (ex.: requisitos.md, prd.md) gera a visão geral e um PRD por
   feature, agrupados em diretórios de épico; reformula um PRD existente que se revelou grande
-  demais em dois ou mais PRDs; ou acrescenta ao plano uma feature nova. Aplica as regras de
+  demais em dois ou mais PRDs; junta num PRD só duas ou mais features que se revelaram uma entrega
+  só; ou acrescenta ao plano uma feature nova. Aplica as regras de
   hierarquia, IDs estáveis, critério de feature, dono de requisito no corte, restrição repetida,
   altitude, régua de exigência e ordem por grafo de dependência. Use quando o projeto começa a ser
   planejado a partir de um documento de requisitos, quando é preciso refazer a quebra em épicos e
   features, quando uma feature contém duas ou mais entregas que podem ir para produção separadas,
-  ou quando uma feature nova entra no plano. Não use para refinar o conteúdo de um PRD que
+  quando duas ou mais features não podem ir para produção nem ser usadas uma sem a outra, ou quando
+  uma feature nova entra no plano. Não use para refinar o conteúdo de um PRD que
   continua sendo uma feature só — isso é refine-prd-with-the-planner.
 ---
 
@@ -39,10 +41,12 @@ description: |
 |---|---|---|
 | **Plano inteiro** | O documento de requisitos base | Visão geral + um PRD por feature, nos diretórios de épico |
 | **Desmembramento** | Um PRD existente + a razão do corte (as entregas que vão para produção separadas) | Dois ou mais PRDs no lugar do original + visão atualizada |
+| **Junção** | Dois ou mais PRDs existentes + a razão da junção (nenhuma parte vai para produção e é usada sem a outra) | Um PRD no lugar deles, com o ID da feature que vem primeiro no grafo + visão atualizada |
 | **Feature nova** | A descrição da feature (escopo, restrições, falsificador) e o épico | Um PRD novo no diretório do épico + visão atualizada (tabela, grafo, épico) |
 
 O desmembramento aparece quando o teste de feature grande demais acusa — em geral no brainstorm,
-no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
+no `/define` ou no `/design` da feature. A junção aparece no caminho inverso: quando se descobre,
+em geral no planejamento da feature, que as partes só têm valor juntas. Ver a seção 2 das regras.
 
 ## Papéis
 
@@ -59,6 +63,7 @@ no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
 - Branch de trabalho, nunca branch protegida (ver `AGENTS.md`).
 - **Plano inteiro:** o diretório de PRDs ainda não tem o plano (ou o responsável decidiu refazê-lo).
 - **Desmembramento:** o PRD existe, e a razão do corte está escrita.
+- **Junção:** os PRDs existem, nenhuma das features foi entregue, e a razão da junção está escrita.
 - **Feature nova:** o plano existe, e a feature não está nele.
 
 ## Procedimento
@@ -78,6 +83,12 @@ no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
    > (IDs com letra, arquivos novos no diretório do épico), atualize a visão (tabela, grafo, épico)
    > e as remissões dos outros PRDs ao ID de origem. Edite a visão no lugar, sem renumerar seções.
    >
+   > — **Junção:** PRDs em «caminhos»; razão da junção: «…». Junte-os num PRD só, com o ID da
+   > feature que vem primeiro no grafo (seção 3 das regras), no arquivo dela; traga para ele os
+   > objetivos, requisitos e métricas dos outros, cada um com o ID que tinha; atualize a visão
+   > (tabela, grafo, épico) e as remissões dos outros PRDs aos IDs absorvidos. Edite a visão no
+   > lugar, sem renumerar seções.
+   >
    > — **Feature nova:** descrição: «…»; épico: «…». Crie o PRD no diretório do épico, com o ID
    > pela seção 3 das regras, e atualize a visão (tabela, grafo, épico). Edite a visão no lugar,
    > sem renumerar seções.
@@ -92,7 +103,9 @@ no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
 
 3. **Remoções.** No desmembramento, o PRD de origem sai com `git rm` depois que os recortes
    existem e a visão aponta para eles. O histórico do corte fica no Changelog de cada recorte
-   ("desmembrado de …").
+   ("desmembrado de …"). Na junção, os PRDs absorvidos saem com `git rm` depois que o PRD unido
+   tem o conteúdo deles e a visão aponta para ele; o histórico fica no Changelog do PRD unido
+   ("absorve …").
 
 4. **Revise o diff e reporte.** Divergência volta ao agente, com o trecho exato:
    - Todo PRD no template do `AGENTS.md`, com o épico no cabeçalho e o Changelog.
@@ -106,7 +119,10 @@ no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
    - Links e remissões entre visão e PRDs resolvem para arquivo existente.
    - Nenhum mecanismo em PRD ou visão (rotas, nomes de tabela, policies).
    - Nenhum objetivo, critério ou dono preenchido sem lastro; o que falta está `[a definir]`.
-   - Desmembramento e feature nova: cabeçalhos de seção da visão com a mesma numeração de antes.
+   - Junção: nenhum objetivo, requisito ou métrica dos PRDs absorvidos sumiu sem decisão, e
+     nenhuma remissão aponta para um ID absorvido.
+   - Desmembramento, junção e feature nova: cabeçalhos de seção da visão com a mesma numeração de
+     antes.
 
 5. **Evoluções.** Com o aval do responsável, registre cada evolução que o agente listou no
    registro de evoluções que o `AGENTS.md` declara — uma por item, com a origem e o gatilho. Sem
@@ -118,4 +134,5 @@ no `/define` ou no `/design` da feature. Ver a seção 2 das regras.
 
 O conteúdo de cada feature é refinado antes do ciclo dela pela `refine-prd-with-the-planner`
 (a partir do brainstorm da feature ou de uma decisão). Esta skill volta a ser usada só quando a
-estrutura muda: um PRD que precisa virar dois ou mais, uma feature nova, ou um plano refeito.
+estrutura muda: um PRD que precisa virar dois ou mais, features que precisam virar uma, uma
+feature nova, ou um plano refeito.

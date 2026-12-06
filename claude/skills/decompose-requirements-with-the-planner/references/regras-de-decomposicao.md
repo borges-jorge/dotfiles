@@ -54,6 +54,12 @@ Os dois vícios que produzem feature grande demais:
 
 O corte segue **fatias verticais** entregáveis, não camadas nem entidades.
 
+**Pequena demais** = o teste ao contrário: duas ou mais features em que **nenhuma parte pode ir
+para produção e ser usada sem a outra**. Elas são uma feature só e se juntam num PRD.
+
+- Cadastro de pedido + orçamento do pedido, quando todo pedido precisa ter orçamento e o orçamento
+  não existe sem o pedido → uma feature: os dois nascem juntos.
+
 **A primeira entrega fica na régua do estágio do produto.** A feature é a menor entrega com valor
 próprio que pode ir a produção e ser exercitada pelo uso. Endurecimento — robustez para cenário
 raro, escala além do uso atual, automação de operação rara, observabilidade profunda, cobertura
@@ -68,10 +74,12 @@ justificaria, e vira feature posterior quando o gatilho acontecer (seção 10).
 - **ID estável:** a feature mantém o número por toda a vida. Mudar de épico **não** muda o ID.
 - **Feature desmembrada** ganha letra: `06` vira `06a`, `06b`, … O número original não volta a ser
   usado sozinho.
+- **Features juntadas** ficam com o ID da que vem primeiro no grafo de dependência; os IDs
+  absorvidos não voltam a ser usados.
 - **Feature nova** depois da decomposição recebe o próximo número livre.
 - **Requisitos dentro do PRD** (objetivos, requisitos funcionais e não funcionais, métricas) seguem
-  o esquema de IDs do `AGENTS.md`. No desmembramento, cada requisito **mantém o ID** no recorte que
-  o recebe.
+  o esquema de IDs do `AGENTS.md`. No desmembramento e na junção, cada requisito **mantém o ID**
+  no PRD que o recebe.
 
 Renumerar faz toda referência já registrada (histórico, issues, commits) mudar de sentido. Por
 isso nada se renumera — nem features, nem seções da visão.
