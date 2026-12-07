@@ -62,6 +62,8 @@ Pode ser modificado, testado e diagnosticado com eficiência?
 - Um dev novo entenderia a estrutura em ~30 minutos?
 - Cada módulo tem uma única razão para mudar?
 - Há duplicação que vai gerar inconsistência futura?
+- A peça própria duplica algo que a plataforma já oferece (biblioteca padrão, framework,
+  dependência instalada, banco, infraestrutura)?
 - As abstrações estão no nível certo (nem baixo demais, nem prematuro)?
 
 **Testabilidade:**
