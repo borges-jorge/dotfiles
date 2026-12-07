@@ -110,10 +110,44 @@ qualidade da estrutura**.
   de mercado. Não varia com o estágio do produto. Tem duas partes:
   - **base protegida** — segurança, dado pessoal e obrigação legal (LGPD), integridade e perda de
     dado, cláusulas estruturais da constituição (dependência entre camadas, ports & adapters),
+    reuso antes de construir (a linha `Plataforma:` do mecanismo, abaixo),
     compatibilidade de contrato, confiabilidade (prazo em chamada que sai do processo, retry só em
     operação idempotente) e ADRs. Violação dela bloqueia, pela severidade do gate;
   - **convenções de forma** — redação de documento, conteúdo de comentário, nomenclatura. São
     cobradas sem bloquear: no código viram issue; em documento, sincronização na entrega.
+- **Reuso antes de construir** (sujeito: o `DESIGN`, o build e os gates; PRD e `DEFINE` não citam
+  biblioteca):
+  - **Vale para mecanismo:** agrupamento, ordenação, paginação, filtro, busca, cache, repetição de
+    chamada, fila, agendamento, máquina de estados, validação, formatação, conversão,
+    sincronização, componente de tela, etapa de infraestrutura ou de pipeline.
+  - **Antes de desenhar o mecanismo, confere-se, nesta ordem:** as peças comuns do próprio projeto;
+    o design system; os frameworks e as bibliotecas declarados nos manifestos de dependência, na
+    versão instalada; a linguagem e a biblioteca padrão; o banco de dados; a infraestrutura, o
+    orquestrador e a CI.
+  - **Resultado:** o que resolve é usado; o que resolve parte é usado, e a peça própria cobre só o
+    que falta, por extensão ou configuração; peça própria inteira só quando nada resolve.
+  - **Registro:** o item do File Manifest que cria mecanismo traz a linha
+    `Plataforma: <peça conferida e versão> — usada | parcial (falta: …) | descartada (motivo: …)`,
+    com a prova da versão instalada (arquivo de tipos, lockfile ou documentação da versão), nunca
+    de memória.
+  - **Motivo de descarte válido:** a capacidade não existe na versão instalada; existe, mas não
+    atende a um requisito em vigor (o requisito vence, nunca se ajusta à biblioteca); só atende
+    contornando a biblioteca (API interna, patch); fere a regra de camadas. **Inválido:** "mais
+    simples escrever", "não conhecia", preferência.
+  - **Não é peça própria:** a regra de negócio do domínio; o adaptador que envolve uma dependência
+    atrás de uma porta; o componente montado com peças existentes; a função auxiliar trivial; a
+    repetição que a base exige (validar no servidor o que a tela já valida).
+  - **Limites:** a regra proíbe reescrever o que a plataforma já faz e não obriga a usar toda
+    capacidade dela (o banco oferecer gatilho não faz do gatilho a escolha: entre opções da
+    plataforma decide a simplicidade); não autoriza dependência nova, que é decisão própria do
+    `DESIGN`, com licença e manutenção conferidas; não passa por cima da regra de camadas; vale para
+    o que a feature cria ou altera — peça própria já entregue, fora do diff, vira evolução
+    registrada, não bloqueio.
+  - **Exemplos:** expansão de linhas de tabela escrita à mão com a biblioteca de tabela instalada →
+    reescreve-se com ela; arredondamento repetido na tela quando o banco já entrega o valor
+    arredondado → sai; preferência que a biblioteca guarda em estado mas não persiste → parcial, com
+    o estado da biblioteca e só a persistência própria; espera por serviço escrita num script quando
+    o orquestrador tem verificação de saúde → usa-se o orquestrador.
 - **Régua que sobe com o uso:** robustez para cenário raro, escala além do uso atual, automação de
   operação rara, observabilidade profunda e cobertura exaustiva de casos de borda. Sobe só com
   justificativa registrada: evidência de uso (incidente, volume, retorno de usuário), obrigação nova

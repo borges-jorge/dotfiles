@@ -305,11 +305,32 @@ Matriz de confronto em que aparece.
 | DEFINE + DESIGN → **File Manifest** | cobertura que **satisfaz** (não só referencia) cada requisito/critério/acceptance | A, B |
 | DESIGN + DEFINE → **código + testes + BUILD_REPORT** *(conformance)* | implementado de fato; DoD **medido**; sem placeholder-marcado-pronto | B, C |
 | **código** → artefatos *(conformance)* | reverso: o código bate com o que foi afirmado; divergência não-documentada | C, E |
+| **DESIGN** (File Manifest) e **código** → plataforma do projeto *(quando a base declara reuso antes de construir)* | mecanismo próprio sem a plataforma conferida registrada, ou com motivo de descarte inválido (seção Reuso antes de construir) | D (readiness), C (conformance) |
 
 Confrontos **direcionais** (não todos-contra-todos): a fonte-upstream manda; cada camada downstream
 tem de **realizar** o que a de cima exige, lido como **variante decidida** (seção Régua). Nos
 confrontos acima do DEFINE, a variação sem risco à base protegida não é achado: vai para a
 sincronização ou para confirmação.
+
+## Reuso antes de construir (quando a base declara)
+
+Vale só quando a base declarada do projeto (Passo 0) traz a cláusula de reuso antes de construir;
+os termos — mecanismo, a linha de registro, os motivos válidos e inválidos, o que não é peça
+própria e os limites — são os que a base declara. O gate não amplia a lista de mecanismos nem a de
+motivos.
+
+| Situação | Destino |
+|---|---|
+| Item do File Manifest que cria mecanismo sem a linha de registro da plataforma conferida | achado P2, manifestação certa |
+| Linha com motivo de descarte que a base declara inválido | achado P2, manifestação certa |
+| Linha com motivo válido, e o gate tem prova, na versão instalada (arquivo de tipos, lockfile, documentação da versão), de que a capacidade existe e atende o requisito em vigor | confirmação: o mérito do descarte é do responsável |
+| O gate supõe a capacidade sem prova da versão instalada | observação de maturidade, nunca achado |
+| *(conformance)* mecanismo novo no diff sem item no File Manifest ou sem a linha | achado P2 (classe C) |
+| *(conformance)* peça própria fora do diff da feature | observação de maturidade, candidata a evolução registrada |
+
+Não são achado desta seção o que a base declara que não é peça própria (regra de negócio do domínio,
+adaptador atrás de uma porta, componente montado com peças existentes, função auxiliar trivial,
+repetição exigida pela base) nem a escolha entre duas opções da própria plataforma.
 
 ## Relatórios de review (modo `conformance`)
 
@@ -381,7 +402,7 @@ observação de maturidade e decidido não têm (seção Régua).
 | Risco | O que está em risco |
 |---|---|
 | P1 — proteção | segurança (validação de entrada, menor privilégio, segredo ou dado pessoal em log, superfície de ataque); dado pessoal e obrigação legal; integridade e perda de dado; critério de DoD da variante decidida — no `readiness`, cláusula sem prova declarada que a reprove; no `conformance`, critério falhando ou não medido |
-| P2 — estrutura e contrato | cláusula estrutural declarada (ex.: dependência entre camadas, ports & adapters); compatibilidade de contrato; confiabilidade declarada (ex.: prazo em chamada que sai do processo, retry só em operação idempotente); ADR contradito com exceção recusada pelo responsável; afirmação de mecanismo que sustenta decisão do DESIGN sem prova que a sustente |
+| P2 — estrutura e contrato | cláusula estrutural declarada (ex.: dependência entre camadas, ports & adapters, reuso antes de construir); compatibilidade de contrato; confiabilidade declarada (ex.: prazo em chamada que sai do processo, retry só em operação idempotente); ADR contradito com exceção recusada pelo responsável; afirmação de mecanismo que sustenta decisão do DESIGN sem prova que a sustente |
 | P3 — qualidade | defeito de código sem cláusula específica que o reja (correção fora do DoD, clean code, duplicação); cobertura de teste do que **não** é cláusula de critério de DoD; convenção de forma no código; documento entregue pelo build que diverge do código |
 
 **Ordem de decisão do risco** — percorrer na ordem e parar na primeira resposta "sim":
