@@ -28,4 +28,6 @@ curl -fsSL https://raw.githubusercontent.com/<user>/dotfiles/main/scripts/run-re
 curl -fsSL https://raw.githubusercontent.com/borges-jorge/dotfiles/master/scripts/setup-claude.sh | bash
 ```
 
-Aplica `claude/settings.json`, o hook `block-ai-coauthor` e as skills em `~/.claude`.
+Aplica `claude/settings.json`, o hook `block-ai-coauthor`, a linha de status (`claude/statusline.sh`) e as skills em `~/.claude`.
+
+A linha de status mostra modelo e esforço, contexto, limites da sessão e da semana, conta, cache e custo estimado.

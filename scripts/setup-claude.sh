@@ -2,7 +2,7 @@
 # ---
 # description: >
 #   Aplica as configuracoes globais do Claude Code (settings.json, hook
-#   block-ai-coauthor e skills personalizadas) em ~/.claude. Idempotente:
+#   block-ai-coauthor, linha de status e skills personalizadas) em ~/.claude. Idempotente:
 #   faz backup do settings.json existente antes de sobrescrever.
 # uso: |
 #   curl -fsSL https://raw.githubusercontent.com/borges-jorge/dotfiles/master/scripts/setup-claude.sh | bash
@@ -11,6 +11,7 @@
 #   - backup de ~/.claude/settings.json -> settings.json.bak.<timestamp> (se existir)
 #   - copia claude/settings.json -> ~/.claude/settings.json
 #   - copia claude/hooks/block-ai-coauthor.sh -> ~/.claude/hooks (chmod +x)
+#   - copia claude/statusline.sh -> ~/.claude/statusline.sh (chmod +x)
 #   - copia claude/skills/* -> ~/.claude/skills (pbi-dax-create, pbi-doc, pbi-modelo-review,
 #     conformance-gate, refine-prd-with-the-planner, decompose-requirements-with-the-planner)
 #   - remove o diretorio temporario
@@ -44,6 +45,10 @@ ok "settings.json aplicado"
 cp "$tmp/df/claude/hooks/block-ai-coauthor.sh" "${CLAUDE_DIR}/hooks/"
 chmod +x "${CLAUDE_DIR}/hooks/block-ai-coauthor.sh"
 ok "hook block-ai-coauthor.sh aplicado"
+
+cp "$tmp/df/claude/statusline.sh" "${CLAUDE_DIR}/statusline.sh"
+chmod +x "${CLAUDE_DIR}/statusline.sh"
+ok "statusline.sh aplicado"
 
 cp -r "$tmp/df/claude/skills/." "${CLAUDE_DIR}/skills/"
 ok "skills aplicadas (pbi-dax-create, pbi-doc, pbi-modelo-review, conformance-gate, refine-prd-with-the-planner, decompose-requirements-with-the-planner)"
