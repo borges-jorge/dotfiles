@@ -1,5 +1,5 @@
 {
-  "model": "claude-opus-4-8",
+  "model": "opus",
   "respondToBashCommands": false,
   "hooks": {
     "PreToolUse": [
@@ -40,5 +40,13 @@
     "refreshInterval": 60
   },
   "effortLevel": "low",
-  "feedbackDrafts": "off"
+  "feedbackDrafts": "off",
+  "modelSettings": {
+    "claude-opus-4-8": {
+      "effortLevel": "high"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  }
 }
