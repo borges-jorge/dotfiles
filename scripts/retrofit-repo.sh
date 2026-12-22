@@ -4,11 +4,15 @@
 #   Retrofit idempotente: aplica a um repositório Python já existente o MESMO
 #   setup do run-repo-config.sh (uv, .gitignore, pre-commit, .githooks,
 #   branches master/qa e workflows de branch protection). A diferença é que
-#   só cria o que ainda não existe — nada presente é sobrescrito — e ao final
-#   lista tudo que foi pulado por já existir.
+#   só cria o que ainda não existe — nada presente é sobrescrito, a não ser com
+#   --atualizar — e ao final lista tudo que foi pulado por já existir.
 # uso: |
 #   cd meu-repo-existente
 #   curl -fsSL https://raw.githubusercontent.com/borges-jorge/dotfiles/master/scripts/retrofit-repo.sh | bash
+#
+#   Para trazer os modelos ja instalados para a versao atual, numa branch de
+#   trabalho e sem mudancas pendentes:
+#   curl -fsSL https://raw.githubusercontent.com/borges-jorge/dotfiles/master/scripts/retrofit-repo.sh | bash -s -- --atualizar
 # o_que_faz:
 #   - uv init: Cria estrutura do projeto (só se não houver pyproject.toml)
 #   - uv add: Adiciona ignr, commitizen, pre-commit (só os que faltarem)
@@ -24,6 +28,8 @@
 #     de issue: copiados de templates/repo, cada um se faltar
 #   - repo ja configurado: exige uma branch de trabalho, commita nela e deixa
 #     o PR com voce
+#   - --atualizar: troca os arquivos de templates/repo que estiverem diferentes
+#     do modelo, inclusive os adaptados; revise o diff no PR
 #   - commit + push master: versiona o que foi adicionado (antes de ativar
 #     core.hooksPath, para os hooks não bloquearem o próprio bootstrap)
 #   - branch qa: criada e enviada se ainda não existir
@@ -51,6 +57,13 @@ info() { printf '\033[0;34m[INFO]\033[0m  %s\n' "$*"; }
 ok()   { printf '\033[0;32m[OK]\033[0m    %s\n' "$*"; }
 skip() { printf '\033[0;33m[SKIP]\033[0m  %s\n' "$*"; }
 warn() { printf '\033[0;31m[WARN]\033[0m  %s\n' "$*" >&2; }
+
+atualizar=0
+case "${1:-}" in
+    "") ;;
+    --atualizar) atualizar=1 ;;
+    *) warn "Opcao desconhecida: $1 (aceita: --atualizar)"; exit 1 ;;
+esac
 
 # Acumula o que foi pulado para o resumo final.
 SKIPPED=()
@@ -81,6 +94,20 @@ if [ "$(git config --local core.hooksPath 2>/dev/null || true)" = ".githooks" ];
     esac
 fi
 
+# --atualizar troca arquivos existentes: so com o repo configurado, para tudo
+# aparecer no diff de um PR, e sem mudanca pendente que pudesse se perder.
+if [ "$atualizar" = "1" ]; then
+    if [ "$ja_configurado" = "0" ]; then
+        warn "--atualizar exige o repo ja configurado. Se este clone e novo, rode antes:"
+        warn "  git config core.hooksPath .githooks"
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain)" ]; then
+        warn "--atualizar exige a pasta sem mudancas pendentes. Faca commit ou stash antes."
+        exit 1
+    fi
+fi
+
 # Modelos de contribuicao (commit, PR, issues, validadores): templates/repo no
 # dotfiles. Baixados antes de tudo, para falhar aqui e nao no meio do setup.
 tmp="$(mktemp -d)"
@@ -88,11 +115,21 @@ trap 'rm -rf "$tmp"' EXIT
 git clone -q --depth 1 "${DOTFILES_REPO:-https://github.com/borges-jorge/dotfiles}" "$tmp/df"
 modelos="$tmp/df/templates/repo"
 
-# Copia um arquivo de templates/repo, se ainda nao existir. Retorna 1 se pulou.
+# Copia um arquivo de templates/repo, se ainda nao existir; com --atualizar,
+# tambem troca o que estiver diferente do modelo. Retorna 1 se pulou.
 instala() {
     if [ -f "$1" ]; then
-        record_skip "$1"
-        return 1
+        if cmp -s "$modelos/$1" "$1"; then
+            record_skip "$1 (igual ao modelo)"
+            return 1
+        fi
+        if [ "$atualizar" = "0" ]; then
+            record_skip "$1 (diferente do modelo; --atualizar troca)"
+            return 1
+        fi
+        cp "$modelos/$1" "$1"
+        ok "$1 atualizado"
+        return 0
     fi
     mkdir -p "$(dirname "$1")"
     cp "$modelos/$1" "$1"
