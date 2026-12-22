@@ -41,12 +41,6 @@ Março/2026, tabela exportada da página Resumo:
 Cada venda usa o percentual do seu canal. Março fecha em R$ 14.200, e os valores de Alfa
 Loja e de Beta não mudam.
 
-## Entrega
-
-PRD: só se prova correto executando o refresh e comparando os valores (critério 1), e muda
-o número que o relatório mostra (critério 2). Risco baixo: alcança uma medida e uma página,
-não grava dado e volta com um revert.
-
 ## Como reproduzir
 
 1. Abrir o relatório de Comissões na página Resumo.
@@ -78,20 +72,6 @@ Contorno: calcular o canal online à parte, numa planilha.
 <!-- Que resultado exato mostraria que foi corrigido? O que não pode mudar? -->
 
 {Resultado correto, com valores.}
-
-## Entrega
-
-<!-- Por qual caminho isto é entregue? Decida antes de começar.
-     PRD (ciclo do SDD), se valer pelo menos um:
-       1. só se prova correto executando (teste, refresh, deploy); ler o diff não basta
-       2. muda comportamento em execução: tela, número, API, dado gravado, deploy
-       3. muda requisito, regra de negócio ou restrição
-       4. toca segurança, LGPD ou schema de banco
-     Tarefa simples, se não valer nenhum: PR direto docs, chore ou fix.
-     Diga o caminho, o critério e, em caso de fronteira, o risco e o alcance.
-     O responsável valida com a label delivery:prd ou delivery:simple. -->
-
-{PRD ou tarefa simples}: {critério que decide}.
 
 ## Como reproduzir
 

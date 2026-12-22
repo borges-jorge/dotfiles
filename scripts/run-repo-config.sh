@@ -67,8 +67,6 @@ cria_labels() {
     gh label create chore --color C2E0C6 --description "Manutenção, sem mudar comportamento" || true
     gh label create tech-debt --color FBCA04 --description "Dívida técnica" || true
     gh label create deferred --color C5DEF5 --description "Adiado de propósito" || true
-    gh label create delivery:prd --color 5319E7 --description "Validado: entrega por PRD, no ciclo do SDD" || true
-    gh label create delivery:simple --color C5DEF5 --description "Validado: PR direto, sem PRD" || true
 }
 
 uv init

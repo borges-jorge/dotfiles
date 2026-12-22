@@ -18,7 +18,7 @@ reprova() { printf 'REPROVADO: %s\n' "$1" >&2; erros=1; }
 case "$tipo" in
     pr)    secoes=("## O que entra" "## Evidência" "## Ainda não entra")
            modelo=".github/PULL_REQUEST_TEMPLATE.md" ;;
-    issue) secoes=("## Contexto" "## Esperado" "## Entrega")
+    issue) secoes=("## Contexto" "## Esperado")
            modelo=".github/ISSUE_TEMPLATE/" ;;
     *)     arquivo= ;;
 esac
