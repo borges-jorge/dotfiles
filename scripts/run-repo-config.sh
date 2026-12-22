@@ -148,7 +148,8 @@ git commit -m "docs: add project readme"
 git add .pre-commit.yaml
 git commit -m "chore: configure pre-commit hooks"
 
-git add .githooks
+# No /mnt/c (WSL) o git ignora o chmod: grava o bit de execucao no indice.
+git add --chmod=+x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout
 git commit -m "chore: add git hooks for branch workflow protection"
 
 # Pushes nao-fatais: se o remoto faltar ou recusar, o script segue e ainda

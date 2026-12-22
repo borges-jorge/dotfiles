@@ -234,6 +234,8 @@ chmod +x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout 2>/dev/
 
 # --- 7. Commit + push do que foi adicionado (antes do hooksPath) ---------
 git add -A
+# No /mnt/c (WSL) o git ignora o chmod: grava o bit de execucao no indice.
+git add --chmod=+x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout
 if git diff --cached --quiet; then
     record_skip "commit (nada novo para versionar)"
 else
