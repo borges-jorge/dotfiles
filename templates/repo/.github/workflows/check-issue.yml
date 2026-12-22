@@ -1,0 +1,29 @@
+name: check-issue
+
+# O GitHub nao deixa bloquear a abertura de uma issue: o check falha e comenta
+# o que falta. Roda a partir da branch padrao do repositorio.
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  enforce-body:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: validate the issue body
+        env:
+          BODY: ${{ github.event.issue.body }}
+          NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/issue.md"
+          bash scripts/check_body.sh issue "$RUNNER_TEMP/issue.md" 2> "$RUNNER_TEMP/falhas.txt" && exit 0
+          cat "$RUNNER_TEMP/falhas.txt"
+          { printf 'Esta issue não segue o modelo:\n\n```text\n'; cat "$RUNNER_TEMP/falhas.txt"; printf '```\n'; } > "$RUNNER_TEMP/comentario.md"
+          gh issue comment "$NUMBER" --body-file "$RUNNER_TEMP/comentario.md"
+          exit 1

@@ -7,6 +7,7 @@ Configurações pessoais de desenvolvimento. Scripts e configs organizados por c
 | Pasta | Conteúdo |
 |-------|---------|
 | `scripts/` | Scripts executáveis de setup |
+| `templates/repo/` | Modelos de commit, PR e issue, com validadores, que os scripts de setup instalam em cada repositório |
 | `git/` | Configurações globais do git |
 | `shell/` | Aliases, funções e variáveis de ambiente |
 | `config/` | Configurações de ferramentas diversas |

@@ -1,0 +1,53 @@
+{tipo}({escopo}): {descrição no presente do indicativo}
+
+{Por que esta mudança existe: o que estava errado ou faltando, desde quando e
+que decisão a sustenta. O que mudou já está no diff. Apague se o assunto basta.}
+
+# ── ASSUNTO ───────────────────────────────────────────────────────────────────
+#
+#   tipo      feat      capacidade nova para quem usa
+#             fix       correção de comportamento errado
+#             docs      só documentação
+#             chore     manutenção, sem mudar comportamento
+#             refactor  muda a forma, não o comportamento
+#             test style ci build perf revert
+#
+#   escopo    opcional, minúsculo: o tema ou componente (comissoes, api, ci)
+#
+#   1. Verbo primeiro, no presente    "adiciona", não "adicionar" nem "adicionado"
+#   2. Até 72 caracteres, contando tipo e escopo
+#   3. Sem identificador de artefato  SC-017 FR-023 T082 R39 M0.10 RF12 US1 §8
+#      São renumerados, e a mensagem passa a apontar para outra coisa. Se
+#      precisar, vai no corpo. ADR-nnn pode: é documento estável.
+#   4. Diz o que mudou, não qual comando do SDD rodou
+#   5. Sem co-autoria nem marca de ferramenta de IA
+#
+#   certo   fix(comissoes): aplica o percentual do canal online
+#   errado  fix(comissoes): ajustes na medida       não diz o que mudou
+#   errado  fix(comissoes): corrigir percentual     infinitivo
+#   errado  feat(comissoes): atende o FR-023        identificador de artefato
+#   errado  docs(comissoes): refino do PRD          nome do comando
+#
+# ── EXEMPLO COMPLETO ──────────────────────────────────────────────────────────
+#
+#   fix(comissoes): aplica o percentual do canal online
+#
+#   A medida usava o percentual da loja em todas as vendas. O erro só apareceu em
+#   janeiro, com as primeiras vendas online, que têm percentual menor. O cálculo
+#   agora é feito por equipe e canal antes de somar, para o total bater com a
+#   soma das linhas.
+#
+# ── BRANCH ────────────────────────────────────────────────────────────────────
+#
+#   {tipo}/{nome}, com tipo em feature, fix, chore, docs, refactor ou test.
+#   Minúsculas, sem acento, palavras com hífen.
+#
+#   certo   feature/comissoes-pagina-equipes
+#           fix/comissoes-percentual-online
+#   errado  ajustes          sem tipo
+#           feat/comissoes   na branch é "feature"; no commit é "feat"
+#           fix/correcao     não diz o que corrige
+#
+# Quem cobra: .githooks/commit-msg bloqueia o que dá para verificar (1, 2, 3, 5 e
+# parte da 4). O resto fica na revisão.
+# As linhas iniciadas por # são descartadas.

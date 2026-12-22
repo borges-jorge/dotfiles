@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Valida a mensagem do commit. $1 = arquivo com a mensagem.
+assunto=$(sed -n '1p' "$1")
+
+# Mensagens geradas pelo git e mensagem vazia nao passam pela regra.
+printf '%s' "$assunto" | grep -Eq '^(Merge |Revert |fixup! |squash! |#|$)' && exit 0
+
+raiz=$(git rev-parse --show-toplevel)
+
+if grep -v '^#' "$1" | grep -qE '\{(tipo|escopo|descrição|Por que)[^}]*(\}|$)'; then
+    printf 'commit-msg BLOCKED: ficou texto do modelo por preencher.\n' >&2
+    exit 1
+fi
+
+if ! bash "$raiz/scripts/check_subject.sh" "$assunto" "$1"; then
+    printf 'commit-msg BLOCKED.\n' >&2
+    exit 1
+fi
