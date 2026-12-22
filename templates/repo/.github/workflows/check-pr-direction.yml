@@ -1,0 +1,44 @@
+name: check-pr-direction
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+    branches: [master, qa]
+
+permissions:
+  contents: read
+
+jobs:
+  enforce-direction:
+    runs-on: ubuntu-latest
+    steps:
+      - name: enforce merge direction
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$BASE" = "master" ] && [ "$HEAD" != "qa" ]; then
+            echo "::error::PRs para master so sao aceitos de qa. Branch de origem: $HEAD"
+            exit 1
+          fi
+
+          if [ "$BASE" = "qa" ] && [ "$HEAD" = "master" ]; then
+            echo "::error::PRs para qa nao podem vir de master. Branch de origem: $HEAD"
+            exit 1
+          fi
+
+  enforce-text:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: validate the PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/check_subject.sh "$TITLE"
+      - name: validate the PR body
+        if: always()
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/pr-body.md"
+          bash scripts/check_body.sh pr "$RUNNER_TEMP/pr-body.md"

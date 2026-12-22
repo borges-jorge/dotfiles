@@ -15,6 +15,9 @@
 #   - .pre-commit.yaml: check-yaml, black, large-files, commitizen
 #   - .githooks/pre-commit, pre-push, post-checkout: bloqueiam commit/push
 #     direto em master/qa e avisam sobre convenção de nome de branch
+#   - .gitmessage, .githooks/commit-msg e scripts/check_*.sh: modelo de commit
+#     com exemplo e validacao do assunto
+#   - .github/PULL_REQUEST_TEMPLATE.md e ISSUE_TEMPLATE/: modelos com exemplo
 #   - bootstrap master/qa: commita o setup, envia ao remoto e só então
 #     ativa core.hooksPath
 #   - protect-branches.yml + check-pr-direction.yml: adicionados via PR
@@ -23,14 +26,48 @@
 # camadas_de_protecao: |
 #   checkout local  ->  .githooks/post-checkout      (aviso: branch protegido ou nome inválido)
 #   commit local    ->  .githooks/pre-commit          (bloqueia na origem)
+#   mensagem        ->  .githooks/commit-msg          (bloqueia fora do padrão)
 #   push local      ->  .githooks/pre-push            (bloqueia antes de enviar)
 #   push remoto     ->  protect-branches.yml          (reverte se bypass local)
 #   PR direction    ->  check-pr-direction.yml        (bloqueia PR fora do fluxo feature->qa->master)
+#   PR texto        ->  check-pr-direction.yml        (reprova título e corpo fora do modelo)
+#   issue           ->  check-issue.yml               (falha e comenta o que falta)
 #
 #   Os hooks locais podem ser burlados com --no-verify. O GitHub Actions é a
 #   camada que não tem bypass local.
 # ---
 set -euo pipefail
+
+# Modelos de contribuicao (commit, PR, issues, validadores): templates/repo no
+# dotfiles. Baixados antes de tudo, para falhar aqui e nao no meio do setup.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+git clone -q --depth 1 "${DOTFILES_REPO:-https://github.com/borges-jorge/dotfiles}" "$tmp/df"
+modelos="$tmp/df/templates/repo"
+
+corpo_pr() {
+    cat << 'EOF'
+## O que entra
+
+- `.github/workflows/`: proteção de master e qa, direção dos PRs, validação de PRs e de issues
+- `.github/PULL_REQUEST_TEMPLATE.md` e `.github/ISSUE_TEMPLATE/`: modelos com exemplo
+
+## Evidência
+
+Arquivos copiados de `templates/repo` do dotfiles pelo script de configuração.
+
+## Ainda não entra
+
+Nada, o escopo fecha aqui.
+EOF
+}
+
+# Labels usadas pelos modelos de issue. Falha nao e fatal: a que ja existe fica.
+cria_labels() {
+    gh label create chore --color C2E0C6 --description "Manutenção, sem mudar comportamento" || true
+    gh label create tech-debt --color FBCA04 --description "Dívida técnica" || true
+    gh label create deferred --color C5DEF5 --description "Adiado de propósito" || true
+}
 
 uv init
 
@@ -114,24 +151,14 @@ done
 exit "$blocked"
 EOF
 
-cat << 'EOF' > .githooks/post-checkout
-#!/usr/bin/env bash
-# $1 = sha anterior, $2 = sha novo, $3 = 1 se branch checkout / 0 se file checkout
-[ "$3" = "1" ] || exit 0
 
-branch=$(git symbolic-ref --short HEAD 2>/dev/null)
-protected='^(master|qa)$'
-convention='^(feature|fix|chore|docs|refactor|test)/.+'
+cp "$modelos"/.githooks/* .githooks/
+mkdir -p scripts
+cp "$modelos"/scripts/* scripts/
+cp "$modelos/.gitmessage" .gitmessage
 
-if printf '%s' "$branch" | grep -Eq "$protected"; then
-    printf 'AVISO: voce esta em "%s", um branch protegido. Commits diretos sao bloqueados.\n' "$branch" >&2
-elif ! printf '%s' "$branch" | grep -Eq "$convention"; then
-    printf 'AVISO: branch "%s" nao segue a convencao <tipo>/<nome>.\n' "$branch" >&2
-    printf 'Tipos aceitos: feature, fix, chore, docs, refactor, test\n' >&2
-fi
-EOF
-
-chmod +x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout
+chmod +x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout \
+    .githooks/commit-msg scripts/check_subject.sh scripts/check_body.sh
 
 # Commits de master enviados antes de .github/workflows existir e antes
 # de core.hooksPath ser ativado: protect-branches.yml ainda nao existe
@@ -148,9 +175,11 @@ git commit -m "docs: add project readme"
 git add .pre-commit.yaml
 git commit -m "chore: configure pre-commit hooks"
 
+git add .gitmessage
 # No /mnt/c (WSL) o git ignora o chmod: grava o bit de execucao no indice.
-git add --chmod=+x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout
-git commit -m "chore: add git hooks for branch workflow protection"
+git add --chmod=+x .githooks/pre-commit .githooks/pre-push .githooks/post-checkout \
+    .githooks/commit-msg scripts/check_subject.sh scripts/check_body.sh
+git commit -m "chore: add git hooks and commit message template"
 
 # Pushes nao-fatais: se o remoto faltar ou recusar, o script segue e ainda
 # ativa o core.hooksPath (a proteção local nao pode depender do push remoto).
@@ -163,6 +192,7 @@ git push -u origin qa || echo "AVISO: push em qa falhou; siga via PR."
 # Feito apos os pushes (para nao bloquear o push inicial de master/qa) e
 # sempre alcancado, mesmo que os pushes acima falhem.
 git config core.hooksPath .githooks
+git config commit.template .gitmessage
 
 mkdir -p .github/workflows
 
@@ -196,56 +226,7 @@ jobs:
           fi
 EOF
 
-cat << 'EOF' > .github/workflows/check-pr-direction.yml
-name: check-pr-direction
-
-on:
-  pull_request:
-    branches: [master, qa]
-
-jobs:
-  enforce-direction:
-    runs-on: ubuntu-latest
-    steps:
-      - name: enforce merge direction
-        run: |
-          BASE="${{ github.base_ref }}"
-          HEAD="${{ github.head_ref }}"
-
-          if [ "$BASE" = "master" ] && [ "$HEAD" != "qa" ]; then
-            echo "::error::PRs para master so sao aceitos de qa. Branch de origem: $HEAD"
-            exit 1
-          fi
-
-          if [ "$BASE" = "qa" ] && [ "$HEAD" = "master" ]; then
-            echo "::error::PRs para qa nao podem vir de master. Branch de origem: $HEAD"
-            exit 1
-          fi
-EOF
-
-mkdir -p .github/ISSUE_TEMPLATE
-cat << 'EOF' > .github/ISSUE_TEMPLATE/tech-debt.md
----
-name: Tech-debt / deferred item
-about: A defect or improvement found and postponed to a later feature or pass
-labels: [tech-debt, deferred]
----
-
-## Context
-Where it comes from (feature/area) and how it surfaced.
-
-## Problem
-What happens today — with evidence (measurement, screenshot, log).
-
-## Expected
-What should happen.
-
-## Proposal (optional)
-Suggested approach, if any.
-
-## References (optional)
-Links: spec/ADR/commit/screenshot.
-EOF
+cp -r "$modelos"/.github/. .github/
 
 # qa esta protegida (core.hooksPath ativo): os workflows entram por uma
 # branch chore/ + PR. Merge com --merge (nunca squash/rebase): "Merge
@@ -256,7 +237,8 @@ git add .github
 git commit -m "ci: add branch protection workflows"
 git push -u origin chore/branch-protection-workflows
 
-gh pr create --base qa --head chore/branch-protection-workflows --fill
+gh pr create --base qa --head chore/branch-protection-workflows \
+    --title "ci: add branch protection workflows" --body "$(corpo_pr)"
 gh pr merge chore/branch-protection-workflows --merge --delete-branch
 
 git checkout qa
@@ -264,9 +246,12 @@ git pull --ff-only origin qa
 git branch -D chore/branch-protection-workflows 2>/dev/null || true
 
 # Propaga o mesmo conteudo (agora com os workflows) de qa para master.
-gh pr create --base master --head qa --fill
+gh pr create --base master --head qa \
+    --title "ci: add branch protection workflows" --body "$(corpo_pr)"
 gh pr merge qa --merge
 
 git fetch origin master:master
+
+cria_labels
 
 printf '\nmaster e qa configurados e sincronizados com o remoto.\n'
